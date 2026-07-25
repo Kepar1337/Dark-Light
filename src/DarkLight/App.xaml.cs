@@ -1,0 +1,146 @@
+using System.Windows;
+using System.Windows.Threading;
+using DarkLight.Core;
+using DarkLight.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Events;
+using Serilog.Extensions.Logging;
+
+namespace DarkLight;
+
+public partial class App : Application
+{
+    private const int SecondInstanceExitCode = 0;
+
+    private IHost? _host;
+    private SingleInstanceGuard? _guard;
+    private ILogger<App>? _logger;
+    private StartupOptions _options = new(Minimized: false);
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // Closing the last window must never end the process: the tray icon is the real lifetime owner.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        _options = StartupOptions.Parse(e.Args);
+
+        ConfigureSerilog();
+        RegisterExceptionHandlers();
+
+        // The guard runs before the host so a second instance exits without paying for DI startup.
+        _guard = new SingleInstanceGuard(new SerilogLoggerFactory(Log.Logger).CreateLogger<SingleInstanceGuard>());
+        if (!_guard.TryAcquire())
+        {
+            _guard.Dispose();
+            _guard = null;
+            Log.CloseAndFlush();
+            Shutdown(SecondInstanceExitCode);
+            return;
+        }
+
+        _guard.SecondInstanceStarted += OnSecondInstanceStarted;
+
+        _host = BuildHost(_guard);
+        _host.Start();
+
+        _logger = _host.Services.GetRequiredService<ILogger<App>>();
+        _logger.LogInformation(
+            "Dark-Light started (minimized: {Minimized}, version: {Version}).",
+            _options.Minimized,
+            typeof(App).Assembly.GetName().Version);
+
+        base.OnStartup(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _logger?.LogInformation("Dark-Light is shutting down (exit code: {ExitCode}).", e.ApplicationExitCode);
+
+        if (_guard is not null)
+        {
+            _guard.SecondInstanceStarted -= OnSecondInstanceStarted;
+            _guard.Dispose();
+            _guard = null;
+        }
+
+        if (_host is not null)
+        {
+            _host.StopAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
+            _host.Dispose();
+            _host = null;
+        }
+
+        Log.CloseAndFlush();
+        base.OnExit(e);
+    }
+
+    private static IHost BuildHost(SingleInstanceGuard guard)
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder();
+
+        builder.Logging.ClearProviders();
+        builder.Logging.AddSerilog(Log.Logger, dispose: false);
+        builder.Logging.AddDebug();
+
+        builder.Services.AddSingleton<IHostLifetime, WpfHostLifetime>();
+        builder.Services.AddSingleton(guard);
+
+        return builder.Build();
+    }
+
+    private static void ConfigureSerilog()
+    {
+#if DEBUG
+        const LogEventLevel minimumLevel = LogEventLevel.Debug;
+#else
+        const LogEventLevel minimumLevel = LogEventLevel.Information;
+#endif
+
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Is(minimumLevel)
+            .WriteTo.File(
+                AppPaths.LogFileTemplate,
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 7,
+                fileSizeLimitBytes: 1024 * 1024,
+                rollOnFileSizeLimit: true,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
+            .CreateLogger();
+    }
+
+    private void RegisterExceptionHandlers()
+    {
+        // NFR-9: a crash on the UI thread is logged and swallowed — the tray icon must survive it.
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+    }
+
+    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Fatal(e.Exception, "Unhandled exception on the UI thread.");
+        e.Handled = true;
+    }
+
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        Log.Error(e.Exception, "Unobserved task exception.");
+        e.SetObserved();
+    }
+
+    private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        // On .NET 5+ this event cannot be cancelled: the process terminates regardless. Log and flush.
+        Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception; the process is terminating.");
+        Log.CloseAndFlush();
+    }
+
+    private void OnSecondInstanceStarted(object? sender, EventArgs e)
+    {
+        // Raised on the guard's listener thread.
+        Dispatcher.BeginInvoke(() => _logger?.LogInformation("A second instance signalled this one."));
+    }
+}
