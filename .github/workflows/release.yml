@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build and release, e.g. v1.0.0'
+        required: true
+
+permissions:
+  # Needed to create the release and upload the executable to it.
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Publish single file
+        run: >
+          dotnet publish src/DarkLight/DarkLight.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained false
+          -p:PublishSingleFile=true
+          --output publish
+
+      - name: Compute SHA-256
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash publish/DarkLight.exe -Algorithm SHA256).Hash
+          "SHA256: $hash" | Tee-Object -FilePath publish/DarkLight.exe.sha256
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+        id: hash
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Dark-Light ${{ github.event.inputs.tag || github.ref_name }}
+          draft: false
+          generate_release_notes: true
+          files: |
+            publish/DarkLight.exe
+            publish/DarkLight.exe.sha256
+          body: |
+            ## Встановлення
+
+            1. Завантажте `DarkLight.exe` нижче.
+            2. Потрібен [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) — без нього Windows покаже повідомлення при першому запуску.
+            3. Покладіть файл у будь-яку папку і запустіть. Інсталятор не потрібен.
+
+            Файл не підписаний сертифікатом, тому SmartScreen може попередити при першому запуску: **Докладніше → Виконати в будь-якому разі**.
+
+            `SHA256: ${{ steps.hash.outputs.sha256 }}`

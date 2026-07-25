@@ -1,6 +1,22 @@
 # Dark-Light
 
+[![CI](https://github.com/Kepar1337/Dark-Light/actions/workflows/ci.yml/badge.svg)](https://github.com/Kepar1337/Dark-Light/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Kepar1337/Dark-Light?label=%D1%80%D0%B5%D0%BB%D1%96%D0%B7)](https://github.com/Kepar1337/Dark-Light/releases/latest)
+[![License: GPL v3](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-GPLv3-blue)](LICENSE)
+
 Легкий застосунок у системному треї Windows: перемикає світлу й темну тему **одним кліком** і міняє її **за розкладом**. Один процес, один `.exe`, без служб, без адмін-прав, без мережі.
+
+**[⬇ Завантажити останню версію](https://github.com/Kepar1337/Dark-Light/releases/latest)**
+
+<p align="center">
+  <img src="docs/widget.png" alt="Віджет на робочому столі" width="200">
+  &nbsp;&nbsp;
+  <img src="docs/menu.png" alt="Контекстне меню" width="200">
+</p>
+
+<p align="center">
+  <img src="docs/settings.png" alt="Вікно налаштувань" width="380">
+</p>
 
 ---
 
@@ -18,9 +34,16 @@
 
 ## Встановлення
 
-1. Потрібен **.NET 10 Desktop Runtime (x64)** — [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0). Якщо його немає, Windows покаже про це повідомлення при першому запуску.
-2. Покладіть `DarkLight.exe` у будь-яку папку (наприклад, `%LOCALAPPDATA%\Programs\DarkLight`) і запустіть.
-3. Увімкніть «Запускати разом із Windows» у налаштуваннях, якщо потрібно.
+1. Завантажте `DarkLight.exe` зі сторінки [Releases](https://github.com/Kepar1337/Dark-Light/releases/latest).
+2. Потрібен **.NET 10 Desktop Runtime (x64)** — [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0). Якщо його немає, Windows покаже про це повідомлення при першому запуску.
+3. Покладіть `DarkLight.exe` у будь-яку папку (наприклад, `%LOCALAPPDATA%\Programs\DarkLight`) і запустіть.
+4. Увімкніть «Запускати разом із Windows» у налаштуваннях, якщо потрібно.
+
+Поруч із `.exe` у релізі лежить `DarkLight.exe.sha256` — контрольна сума, якщо хочете перевірити файл:
+
+```powershell
+Get-FileHash DarkLight.exe -Algorithm SHA256
+```
 
 Інсталятора немає — це один файл, який нічого не прописує в систему, крім двох ключів реєстру в `HKEY_CURRENT_USER`.
 
@@ -94,4 +117,22 @@ Windows 11 ховає іконки нових програм у переповн
 - У спокої: близько 26 МБ приватної пам'яті, 0% CPU.
 - Жодних мережевих запитів і жодної телеметрії.
 
-Документи проєкту: [PLAN.md](PLAN.md) — задум і пріоритети, [SPEC.md](SPEC.md) — технічна специфікація.
+Документи проєкту: [PLAN.md](PLAN.md) — задум і пріоритети, [SPEC.md](SPEC.md) — технічна специфікація (розділ 15 — відхилення, зроблені під час реалізації).
+
+---
+
+## Внесок
+
+Баг-репорти й пропозиції — в [Issues](https://github.com/Kepar1337/Dark-Light/issues). До лога помилки додавайте `%APPDATA%\DarkLight\logs\darklight-*.log`.
+
+Перед pull request'ом переконайтесь, що `dotnet build` і `dotnet test` проходять: `TreatWarningsAsErrors` увімкнено, тому будь-яке попередження валить збірку. Мова коду й commit-меседжів — англійська, мова інтерфейсу й документації — українська.
+
+---
+
+## Ліцензія
+
+[GNU General Public License v3.0](LICENSE).
+
+Dark-Light is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.

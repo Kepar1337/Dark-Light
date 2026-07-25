@@ -1,0 +1,20 @@
+# Normalize to LF in the repository; Windows working copies get CRLF on checkout.
+* text=auto
+
+*.cs        text diff=csharp
+*.xaml      text
+*.csproj    text
+*.sln       text eol=crlf
+*.props     text
+*.targets   text
+*.json      text
+*.md        text
+*.yml       text
+*.ps1       text eol=crlf
+*.manifest  text
+*.editorconfig text
+
+*.ico       binary
+*.png       binary
+*.jpg       binary
+*.exe       binary
