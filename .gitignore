@@ -40,3 +40,9 @@ packages/
 *.tmp
 Thumbs.db
 desktop.ini
+
+## Local-only tooling and scratch
+.claude/
+.git-rewrite/
+_to_delete/
+*.bundle
