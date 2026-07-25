@@ -87,6 +87,7 @@ public partial class App : Application
 
         builder.Services.AddSingleton<IHostLifetime, WpfHostLifetime>();
         builder.Services.AddSingleton(guard);
+        builder.Services.AddSingleton<IThemeService, ThemeService>();
 
         return builder.Build();
     }

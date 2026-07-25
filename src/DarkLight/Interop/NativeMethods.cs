@@ -1,0 +1,44 @@
+using System.Runtime.InteropServices;
+
+namespace DarkLight.Interop;
+
+internal static class NativeMethods
+{
+    internal const int WM_SETTINGCHANGE = 0x001A;
+    internal static readonly IntPtr HWND_BROADCAST = new(0xFFFF);
+    internal const uint SMTO_ABORTIFHUNG = 0x0002;
+    internal const string ImmersiveColorSet = "ImmersiveColorSet";
+
+    /// <summary>Broadcast timeout in milliseconds (FR-3): a hung window must not stall the UI thread.</summary>
+    internal const uint BroadcastTimeoutMs = 100;
+
+    internal const int WM_HOTKEY = 0x0312;
+    internal const uint MOD_ALT = 0x0001;
+    internal const uint MOD_CONTROL = 0x0002;
+    internal const uint MOD_SHIFT = 0x0004;
+    internal const uint MOD_WIN = 0x0008;
+
+    /// <summary>
+    /// Mandatory for the global hotkey (FR-46). Without it, holding the key down produces a stream of
+    /// WM_HOTKEY messages and dozens of registry writes per second.
+    /// </summary>
+    internal const uint MOD_NOREPEAT = 0x4000;
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    internal static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd,
+        uint Msg,
+        IntPtr wParam,
+        string lParam,
+        uint fuFlags,
+        uint uTimeout,
+        out IntPtr lpdwResult);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+}
