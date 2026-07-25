@@ -42,6 +42,29 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
     /// <summary>Raised when the user picks "Вихід"; the application owns the actual shutdown.</summary>
     public event EventHandler? ExitRequested;
 
+    /// <summary>
+    /// Lets one shared menu definition serve both the tray icon and the widget: each host exposes a
+    /// <c>MenuContext</c>, so the bindings in AppMenu.xaml resolve regardless of which one owns it.
+    /// </summary>
+    public TrayViewModel MenuContext => this;
+
+    /// <summary>Two-way bound to the "Показувати віджет" menu item (FR-35).</summary>
+    public bool WidgetVisible
+    {
+        get => _settingsService.Settings.Widget.Visible;
+        set
+        {
+            if (_settingsService.Settings.Widget.Visible == value)
+            {
+                return;
+            }
+
+            _settingsService.Settings.Widget.Visible = value;
+            _settingsService.SaveNow();
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Two-way bound to the "Розклад увімкнено" menu item.</summary>
     public bool ScheduleEnabled
     {
@@ -101,6 +124,7 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
             ToolTipText = $"Dark-Light — {theme.ToDisplayName()} тема\n{DescribeSchedule()}";
 
             OnPropertyChanged(nameof(ScheduleEnabled));
+            OnPropertyChanged(nameof(WidgetVisible));
         }
         finally
         {

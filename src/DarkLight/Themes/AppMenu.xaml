@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- One menu definition for both the tray icon and the widget (FR-38). x:Shared="False" hands out
+         a fresh instance per consumer, because a ContextMenu cannot be attached to two elements at
+         once. Both hosts expose the same MenuContext, so the bindings resolve either way. -->
+    <ContextMenu x:Key="AppContextMenu" x:Shared="False">
+
+        <MenuItem Header="Світла тема"
+                  Command="{Binding MenuContext.SetLightCommand}"
+                  IsCheckable="True"
+                  IsChecked="{Binding MenuContext.IsLight, Mode=OneWay}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource SunGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+        <MenuItem Header="Темна тема"
+                  Command="{Binding MenuContext.SetDarkCommand}"
+                  IsCheckable="True"
+                  IsChecked="{Binding MenuContext.IsDark, Mode=OneWay}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource MoonGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+        <Separator />
+
+        <MenuItem Header="Розклад увімкнено"
+                  IsCheckable="True"
+                  IsChecked="{Binding MenuContext.ScheduleEnabled, Mode=TwoWay}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource ClockGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+        <MenuItem Header="Показувати віджет"
+                  IsCheckable="True"
+                  IsChecked="{Binding MenuContext.WidgetVisible, Mode=TwoWay}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource WidgetGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+        <Separator />
+
+        <MenuItem Header="Вихід" Command="{Binding MenuContext.ExitCommand}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource ExitGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+    </ContextMenu>
+
+</ResourceDictionary>

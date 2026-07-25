@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Threading;
 using DarkLight.Core;
 using DarkLight.Services;
+using DarkLight.Themes;
 using DarkLight.ViewModels;
 using DarkLight.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public partial class App : Application
     private IHost? _host;
     private SingleInstanceGuard? _guard;
     private TrayIconView? _trayIcon;
+    private WidgetWindow? _widget;
     private ILogger<App>? _logger;
     private StartupOptions _options = new(Minimized: false);
 
@@ -52,12 +54,22 @@ public partial class App : Application
         // Settings first: the schedule's start-up catch-up runs inside Host.Start() and needs them.
         _host.Services.GetRequiredService<ISettingsService>().Load();
 
+        // Colour dictionary before any window is built, so nothing flashes in the wrong theme.
+        IThemeService themeService = _host.Services.GetRequiredService<IThemeService>();
+        _host.Services.GetRequiredService<ThemeResourceManager>().Apply(themeService.CurrentTheme);
+
         // The tray icon is created as early as possible: it is the only thing the user can see (NFR-4).
         _trayIcon = _host.Services.GetRequiredService<TrayIconView>();
         _trayIcon.ForceCreate();
         _host.Services.GetRequiredService<TrayViewModel>().ExitRequested += OnExitRequested;
 
         _host.Start();
+
+        _widget = _host.Services.GetRequiredService<WidgetWindow>();
+        if (_host.Services.GetRequiredService<ISettingsService>().Settings.Widget.Visible)
+        {
+            _widget.Show();
+        }
 
         _logger.LogInformation(
             "Dark-Light started (minimized: {Minimized}, version: {Version}).",
@@ -83,6 +95,9 @@ public partial class App : Application
             _host.Services.GetRequiredService<ISettingsService>().SaveNow();
             _host.Services.GetRequiredService<TrayViewModel>().ExitRequested -= OnExitRequested;
         }
+
+        _widget?.CloseForShutdown();
+        _widget = null;
 
         // Removes the icon from the notification area; without this it lingers until hovered (FR-48).
         _trayIcon?.Dispose();
@@ -114,8 +129,11 @@ public partial class App : Application
         builder.Services.AddSingleton<ScheduleService>();
         builder.Services.AddSingleton<IScheduleService>(sp => sp.GetRequiredService<ScheduleService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<ScheduleService>());
+        builder.Services.AddSingleton<ThemeResourceManager>();
         builder.Services.AddSingleton<TrayViewModel>();
         builder.Services.AddSingleton<TrayIconView>();
+        builder.Services.AddSingleton<WidgetViewModel>();
+        builder.Services.AddSingleton<WidgetWindow>();
 
         return builder.Build();
     }
@@ -176,6 +194,14 @@ public partial class App : Application
     private void OnSecondInstanceStarted(object? sender, EventArgs e)
     {
         // Raised on the guard's listener thread.
-        Dispatcher.BeginInvoke(() => _logger?.LogInformation("A second instance signalled this one."));
+        Dispatcher.BeginInvoke(() =>
+        {
+            _logger?.LogInformation("A second instance signalled this one.");
+
+            if (_host?.Services.GetRequiredService<ISettingsService>().Settings.Widget.Visible == true)
+            {
+                _widget?.ShowAndActivate();
+            }
+        });
     }
 }
