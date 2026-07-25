@@ -48,4 +48,14 @@ internal static class NativeMethods
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    /// <summary>Paints the title bar dark. Windows 10 2004+; earlier builds just return an error.</summary>
+    internal const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+    [DllImport("dwmapi.dll")]
+    internal static extern int DwmSetWindowAttribute(
+        IntPtr hwnd,
+        int attribute,
+        ref int pvAttribute,
+        int cbAttribute);
 }

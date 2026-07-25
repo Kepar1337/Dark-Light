@@ -12,7 +12,7 @@
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
 
-    <Grid Margin="20,12,20,16">
+    <Grid Margin="20,10,20,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -36,13 +36,13 @@
                         Command="{Binding ToggleNowCommand}"
                         HorizontalAlignment="Left"
                         Padding="12,4"
-                        Margin="0,8,0,0" />
+                        Margin="0,6,0,0" />
 
                 <TextBlock Text="РОЗКЛАД" Style="{StaticResource SectionHeaderStyle}" />
                 <CheckBox Content="Автоматично міняти тему за розкладом"
                           Style="{StaticResource SettingsCheckBoxStyle}"
                           IsChecked="{Binding ScheduleEnabled, Mode=TwoWay}" />
-                <Grid Margin="24,8,0,0" IsEnabled="{Binding ScheduleEnabled}">
+                <Grid Margin="24,6,0,0" IsEnabled="{Binding ScheduleEnabled}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
@@ -73,7 +73,7 @@
                 </Grid>
                 <TextBlock Text="Ручне перемикання діє до наступної точки розкладу."
                            Style="{StaticResource HintTextStyle}"
-                           Margin="24,6,0,0" />
+                           Margin="24,4,0,0" />
                 <TextBlock Text="{Binding ScheduleWarning}"
                            Style="{StaticResource WarningTextStyle}"
                            Margin="24,4,0,0" />
@@ -85,7 +85,7 @@
                 <CheckBox Content="Поверх усіх вікон"
                           Style="{StaticResource SettingsCheckBoxStyle}"
                           IsChecked="{Binding WidgetTopmost, Mode=TwoWay}" />
-                <Grid Margin="24,8,0,0">
+                <Grid Margin="24,6,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -112,7 +112,7 @@
                 <CheckBox Content="Запускати разом із Windows"
                           Style="{StaticResource SettingsCheckBoxStyle}"
                           IsChecked="{Binding Autostart, Mode=TwoWay}" />
-                <StackPanel Orientation="Horizontal" Margin="0,3">
+                <StackPanel Orientation="Horizontal" Margin="0,2">
                     <CheckBox Content="Гаряча клавіша:"
                               Style="{StaticResource SettingsCheckBoxStyle}"
                               VerticalAlignment="Center"
@@ -130,7 +130,7 @@
                         Command="{Binding OpenLogsCommand}"
                         HorizontalAlignment="Left"
                         Padding="12,4"
-                        Margin="0,10,0,0" />
+                        Margin="0,8,0,0" />
 
             </StackPanel>
         </ScrollViewer>
@@ -141,7 +141,7 @@
                 HorizontalAlignment="Right"
                 MinWidth="90"
                 Padding="12,5"
-                Margin="0,14,0,0"
+                Margin="0,10,0,0"
                 IsDefault="True"
                 IsCancel="True" />
     </Grid>
