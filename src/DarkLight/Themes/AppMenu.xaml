@@ -44,6 +44,20 @@
 
         <Separator />
 
+        <MenuItem Header="Налаштування…" Command="{Binding MenuContext.OpenSettingsCommand}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource SettingsGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+        <MenuItem Header="Про програму" Command="{Binding MenuContext.OpenAboutCommand}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource InfoGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
+        <Separator />
+
         <MenuItem Header="Вихід" Command="{Binding MenuContext.ExitCommand}">
             <MenuItem.Icon>
                 <TextBlock Text="{StaticResource ExitGlyph}" Style="{StaticResource MenuGlyphStyle}" />

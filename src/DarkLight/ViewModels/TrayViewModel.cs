@@ -13,6 +13,7 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
 {
     private readonly IThemeService _themeService;
     private readonly ISettingsService _settingsService;
+    private readonly IWindowManager _windowManager;
 
     [ObservableProperty]
     private ImageSource? _iconSource;
@@ -28,10 +29,14 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
 
     private bool _refreshing;
 
-    public TrayViewModel(IThemeService themeService, ISettingsService settingsService)
+    public TrayViewModel(
+        IThemeService themeService,
+        ISettingsService settingsService,
+        IWindowManager windowManager)
     {
         _themeService = themeService;
         _settingsService = settingsService;
+        _windowManager = windowManager;
 
         _themeService.ThemeChanged += OnThemeChanged;
         _settingsService.Changed += OnSettingsChanged;
@@ -92,6 +97,12 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void SetDark() => _themeService.Apply(ThemeMode.Dark, ApplySource.User);
+
+    [RelayCommand]
+    private void OpenSettings() => _windowManager.ShowSettings();
+
+    [RelayCommand]
+    private void OpenAbout() => _windowManager.ShowAbout();
 
     [RelayCommand]
     private void Exit() => ExitRequested?.Invoke(this, EventArgs.Empty);

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using DarkLight.Core;
+using DarkLight.Interop;
 using DarkLight.Services;
 using DarkLight.Themes;
 using DarkLight.ViewModels;
@@ -71,6 +72,12 @@ public partial class App : Application
             _widget.Show();
         }
 
+        // Started by hand rather than by the autostart entry, so show the settings window (FR-44).
+        if (!_options.Minimized)
+        {
+            _host.Services.GetRequiredService<IWindowManager>().ShowSettings();
+        }
+
         _logger.LogInformation(
             "Dark-Light started (minimized: {Minimized}, version: {Version}).",
             _options.Minimized,
@@ -95,6 +102,8 @@ public partial class App : Application
             _host.Services.GetRequiredService<ISettingsService>().SaveNow();
             _host.Services.GetRequiredService<TrayViewModel>().ExitRequested -= OnExitRequested;
         }
+
+        _host?.Services.GetRequiredService<IWindowManager>().CloseAll();
 
         _widget?.CloseForShutdown();
         _widget = null;
@@ -124,12 +133,20 @@ public partial class App : Application
 
         builder.Services.AddSingleton<IHostLifetime, WpfHostLifetime>();
         builder.Services.AddSingleton(guard);
+        builder.Services.AddSingleton(SettingsFileLocation.Default);
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddSingleton<ScheduleService>();
         builder.Services.AddSingleton<IScheduleService>(sp => sp.GetRequiredService<ScheduleService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<ScheduleService>());
+        builder.Services.AddSingleton<IAutostartService, AutostartService>();
+        builder.Services.AddSingleton<HotKeyManager>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<HotKeyManager>());
+        builder.Services.AddSingleton<IWindowManager, WindowManager>();
         builder.Services.AddSingleton<ThemeResourceManager>();
+        builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<SettingsWindow>();
+        builder.Services.AddTransient<AboutWindow>();
         builder.Services.AddSingleton<TrayViewModel>();
         builder.Services.AddSingleton<TrayIconView>();
         builder.Services.AddSingleton<WidgetViewModel>();
@@ -198,9 +215,15 @@ public partial class App : Application
         {
             _logger?.LogInformation("A second instance signalled this one.");
 
+            // Show the widget when it is enabled; otherwise fall back to the settings window, which is
+            // what a bare double click on the .exe means (FR-44).
             if (_host?.Services.GetRequiredService<ISettingsService>().Settings.Widget.Visible == true)
             {
                 _widget?.ShowAndActivate();
+            }
+            else
+            {
+                _host?.Services.GetRequiredService<IWindowManager>().ShowSettings();
             }
         });
     }

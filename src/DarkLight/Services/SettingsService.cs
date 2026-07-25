@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace DarkLight.Services;
 
 /// <summary>Loads and persists <c>settings.json</c> (FR-40…FR-42).</summary>
-internal sealed class SettingsService : ISettingsService, IDisposable
+public sealed class SettingsService : ISettingsService, IDisposable
 {
     private static readonly TimeSpan DebounceDelay = TimeSpan.FromMilliseconds(500);
 
@@ -21,14 +21,16 @@ internal sealed class SettingsService : ISettingsService, IDisposable
     };
 
     private readonly ILogger<SettingsService> _logger;
+    private readonly SettingsFileLocation _location;
     private readonly Lock _writeGate = new();
     private readonly Timer _debounceTimer;
 
     private bool _disposed;
 
-    public SettingsService(ILogger<SettingsService> logger)
+    public SettingsService(ILogger<SettingsService> logger, SettingsFileLocation location)
     {
         _logger = logger;
+        _location = location;
         _debounceTimer = new Timer(_ => SaveNow(), state: null, Timeout.Infinite, Timeout.Infinite);
     }
 
@@ -38,7 +40,7 @@ internal sealed class SettingsService : ISettingsService, IDisposable
 
     public void Load()
     {
-        if (!File.Exists(AppPaths.SettingsFile))
+        if (!File.Exists(_location.SettingsFile))
         {
             _logger.LogInformation("No settings file yet; starting with defaults.");
             Settings = new AppSettings();
@@ -47,7 +49,7 @@ internal sealed class SettingsService : ISettingsService, IDisposable
 
         try
         {
-            string json = File.ReadAllText(AppPaths.SettingsFile);
+            string json = File.ReadAllText(_location.SettingsFile);
             AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json, SerializerOptions);
 
             if (loaded is null)
@@ -64,7 +66,7 @@ internal sealed class SettingsService : ISettingsService, IDisposable
             }
 
             Settings = loaded;
-            _logger.LogInformation("Settings loaded from {Path}.", AppPaths.SettingsFile);
+            _logger.LogInformation("Settings loaded from {Path}.", _location.SettingsFile);
         }
         catch (Exception ex)
         {
@@ -95,14 +97,14 @@ internal sealed class SettingsService : ISettingsService, IDisposable
                 string json = JsonSerializer.Serialize(Settings, SerializerOptions);
 
                 // Atomic replace (FR-41): a crash mid-write must not leave a truncated settings file.
-                File.WriteAllText(AppPaths.SettingsTempFile, json);
-                File.Move(AppPaths.SettingsTempFile, AppPaths.SettingsFile, overwrite: true);
+                File.WriteAllText(_location.TempFile, json);
+                File.Move(_location.TempFile, _location.SettingsFile, overwrite: true);
 
                 _logger.LogDebug("Settings saved.");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to save settings to {Path}.", AppPaths.SettingsFile);
+                _logger.LogError(ex, "Failed to save settings to {Path}.", _location.SettingsFile);
                 return;
             }
         }
@@ -114,8 +116,8 @@ internal sealed class SettingsService : ISettingsService, IDisposable
     {
         try
         {
-            File.Move(AppPaths.SettingsFile, AppPaths.CorruptSettingsFile, overwrite: true);
-            _logger.LogWarning("The unreadable settings file was moved to {Path}.", AppPaths.CorruptSettingsFile);
+            File.Move(_location.SettingsFile, _location.CorruptFile, overwrite: true);
+            _logger.LogWarning("The unreadable settings file was moved to {Path}.", _location.CorruptFile);
         }
         catch (Exception ex)
         {
