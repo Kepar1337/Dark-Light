@@ -6,6 +6,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- Colors.Light/Dark is inserted at index 0 at run time by ThemeResourceManager. -->
                 <ResourceDictionary Source="/Themes/Controls.xaml" />
+                <ResourceDictionary Source="/Themes/Menu.xaml" />
                 <ResourceDictionary Source="/Themes/AppMenu.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

@@ -15,6 +15,8 @@
     <sys:String x:Key="ExitGlyph">&#xE711;</sys:String>
     <sys:String x:Key="WidgetGlyph">&#xE737;</sys:String>
 
+    <!-- Deliberately sets no Foreground: the menu item template tints the icon host and lets the value
+         inherit, which a local Foreground here would override. -->
     <Style x:Key="MenuGlyphStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource GlyphFont}" />
         <Setter Property="FontSize" Value="14" />
