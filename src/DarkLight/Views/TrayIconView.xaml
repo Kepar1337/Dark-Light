@@ -37,6 +37,16 @@
 
             <Separator />
 
+            <MenuItem Header="Розклад увімкнено"
+                      IsCheckable="True"
+                      IsChecked="{Binding ScheduleEnabled, Mode=TwoWay}">
+                <MenuItem.Icon>
+                    <TextBlock Text="&#xE823;" Style="{StaticResource GlyphStyle}" />
+                </MenuItem.Icon>
+            </MenuItem>
+
+            <Separator />
+
             <MenuItem Header="Вихід" Command="{Binding ExitCommand}">
                 <MenuItem.Icon>
                     <TextBlock Text="&#xE711;" Style="{StaticResource GlyphStyle}" />

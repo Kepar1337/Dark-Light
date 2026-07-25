@@ -26,6 +26,8 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isDark;
 
+    private bool _refreshing;
+
     public TrayViewModel(IThemeService themeService, ISettingsService settingsService)
     {
         _themeService = themeService;
@@ -39,6 +41,25 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
 
     /// <summary>Raised when the user picks "Вихід"; the application owns the actual shutdown.</summary>
     public event EventHandler? ExitRequested;
+
+    /// <summary>Two-way bound to the "Розклад увімкнено" menu item.</summary>
+    public bool ScheduleEnabled
+    {
+        get => _settingsService.Settings.Schedule.Enabled;
+        set
+        {
+            if (_settingsService.Settings.Schedule.Enabled == value)
+            {
+                return;
+            }
+
+            _settingsService.Settings.Schedule.Enabled = value;
+
+            // Immediate: the schedule reacts to the Changed event and catches up right away (FR-25).
+            _settingsService.SaveNow();
+            OnPropertyChanged();
+        }
+    }
 
     [RelayCommand]
     private void Toggle() => _themeService.Toggle(ApplySource.User);
@@ -64,12 +85,27 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
-        ThemeMode theme = _themeService.CurrentTheme;
+        if (_refreshing)
+        {
+            return;
+        }
 
-        IsLight = theme == ThemeMode.Light;
-        IsDark = theme == ThemeMode.Dark;
-        IconSource = TrayIconLoader.Load(theme, _themeService.IsSystemAreaLight());
-        ToolTipText = $"Dark-Light — {theme.ToDisplayName()} тема\n{DescribeSchedule()}";
+        _refreshing = true;
+        try
+        {
+            ThemeMode theme = _themeService.CurrentTheme;
+
+            IsLight = theme == ThemeMode.Light;
+            IsDark = theme == ThemeMode.Dark;
+            IconSource = TrayIconLoader.Load(theme, _themeService.IsSystemAreaLight());
+            ToolTipText = $"Dark-Light — {theme.ToDisplayName()} тема\n{DescribeSchedule()}";
+
+            OnPropertyChanged(nameof(ScheduleEnabled));
+        }
+        finally
+        {
+            _refreshing = false;
+        }
     }
 
     private string DescribeSchedule()

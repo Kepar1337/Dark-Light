@@ -47,16 +47,17 @@ public partial class App : Application
         _guard.SecondInstanceStarted += OnSecondInstanceStarted;
 
         _host = BuildHost(_guard);
-        _host.Start();
-
         _logger = _host.Services.GetRequiredService<ILogger<App>>();
 
+        // Settings first: the schedule's start-up catch-up runs inside Host.Start() and needs them.
         _host.Services.GetRequiredService<ISettingsService>().Load();
 
         // The tray icon is created as early as possible: it is the only thing the user can see (NFR-4).
         _trayIcon = _host.Services.GetRequiredService<TrayIconView>();
         _trayIcon.ForceCreate();
         _host.Services.GetRequiredService<TrayViewModel>().ExitRequested += OnExitRequested;
+
+        _host.Start();
 
         _logger.LogInformation(
             "Dark-Light started (minimized: {Minimized}, version: {Version}).",
@@ -110,6 +111,9 @@ public partial class App : Application
         builder.Services.AddSingleton(guard);
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<ScheduleService>();
+        builder.Services.AddSingleton<IScheduleService>(sp => sp.GetRequiredService<ScheduleService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<ScheduleService>());
         builder.Services.AddSingleton<TrayViewModel>();
         builder.Services.AddSingleton<TrayIconView>();
 
