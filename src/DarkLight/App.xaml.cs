@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Threading;
 using DarkLight.Core;
 using DarkLight.Services;
+using DarkLight.ViewModels;
+using DarkLight.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -17,6 +19,7 @@ public partial class App : Application
 
     private IHost? _host;
     private SingleInstanceGuard? _guard;
+    private TrayIconView? _trayIcon;
     private ILogger<App>? _logger;
     private StartupOptions _options = new(Minimized: false);
 
@@ -47,6 +50,14 @@ public partial class App : Application
         _host.Start();
 
         _logger = _host.Services.GetRequiredService<ILogger<App>>();
+
+        _host.Services.GetRequiredService<ISettingsService>().Load();
+
+        // The tray icon is created as early as possible: it is the only thing the user can see (NFR-4).
+        _trayIcon = _host.Services.GetRequiredService<TrayIconView>();
+        _trayIcon.ForceCreate();
+        _host.Services.GetRequiredService<TrayViewModel>().ExitRequested += OnExitRequested;
+
         _logger.LogInformation(
             "Dark-Light started (minimized: {Minimized}, version: {Version}).",
             _options.Minimized,
@@ -65,6 +76,16 @@ public partial class App : Application
             _guard.Dispose();
             _guard = null;
         }
+
+        if (_host is not null)
+        {
+            _host.Services.GetRequiredService<ISettingsService>().SaveNow();
+            _host.Services.GetRequiredService<TrayViewModel>().ExitRequested -= OnExitRequested;
+        }
+
+        // Removes the icon from the notification area; without this it lingers until hovered (FR-48).
+        _trayIcon?.Dispose();
+        _trayIcon = null;
 
         if (_host is not null)
         {
@@ -87,7 +108,10 @@ public partial class App : Application
 
         builder.Services.AddSingleton<IHostLifetime, WpfHostLifetime>();
         builder.Services.AddSingleton(guard);
+        builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<TrayViewModel>();
+        builder.Services.AddSingleton<TrayIconView>();
 
         return builder.Build();
     }
@@ -137,6 +161,12 @@ public partial class App : Application
         // On .NET 5+ this event cannot be cancelled: the process terminates regardless. Log and flush.
         Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception; the process is terminating.");
         Log.CloseAndFlush();
+    }
+
+    private void OnExitRequested(object? sender, EventArgs e)
+    {
+        _logger?.LogInformation("Exit requested from the tray menu.");
+        Shutdown(0);
     }
 
     private void OnSecondInstanceStarted(object? sender, EventArgs e)

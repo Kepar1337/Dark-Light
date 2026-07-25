@@ -34,6 +34,13 @@ internal static class NativeMethods
         uint uTimeout,
         out IntPtr lpdwResult);
 
+    /// <summary>
+    /// System DPI, used to pick the tray icon frame that matches the notification area (NFR-7).
+    /// Available since Windows 10 1607, which is below the supported floor.
+    /// </summary>
+    [DllImport("user32.dll")]
+    internal static extern uint GetDpiForSystem();
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);

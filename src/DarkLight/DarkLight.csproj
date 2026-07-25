@@ -10,8 +10,19 @@
     <RootNamespace>DarkLight</RootNamespace>
     <AssemblyName>DarkLight</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\*.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- .NET 10 WPF introduced System.Windows.ThemeMode, which collides with ours in every view.
+         A global alias resolves it once instead of in each file. -->
+    <Using Include="DarkLight.Core.ThemeMode" Alias="ThemeMode" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
