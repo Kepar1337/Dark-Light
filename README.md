@@ -1,135 +1,139 @@
 # Dark-Light
 
+**English** · [Українська](README.uk.md)
+
 [![CI](https://github.com/Kepar1337/Dark-Light/actions/workflows/ci.yml/badge.svg)](https://github.com/Kepar1337/Dark-Light/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Kepar1337/Dark-Light?label=%D1%80%D0%B5%D0%BB%D1%96%D0%B7)](https://github.com/Kepar1337/Dark-Light/releases/latest)
-[![License: GPL v3](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-GPLv3-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Kepar1337/Dark-Light?label=release)](https://github.com/Kepar1337/Dark-Light/releases/latest)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
-Легкий застосунок у системному треї Windows: перемикає світлу й темну тему **одним кліком** і міняє її **за розкладом**. Один процес, один `.exe`, без служб, без адмін-прав, без мережі.
+A lightweight Windows system tray app that switches between the light and dark theme **in one click** and changes it **on a schedule**. One process, one `.exe`, no services, no admin rights, no network.
 
-**[⬇ Завантажити останню версію](https://github.com/Kepar1337/Dark-Light/releases/latest)**
+**[⬇ Download the latest version](https://github.com/Kepar1337/Dark-Light/releases/latest)**
 
 <p align="center">
-  <img src="docs/widget.png" alt="Віджет на робочому столі" width="200">
-  &nbsp;&nbsp;
-  <img src="docs/menu.png" alt="Контекстне меню" width="200">
+<img src="docs/widget.png" alt="Desktop widget" width="200">
+&nbsp;&nbsp;
+<img src="docs/menu.png" alt="Context menu" width="200">
 </p>
 
 <p align="center">
-  <img src="docs/settings.png" alt="Вікно налаштувань" width="380">
+<img src="docs/settings.png" alt="Settings window" width="380">
 </p>
 
----
-
-## Що вміє
-
-- **Лівий клік по іконці в треї** — миттєве перемикання теми.
-- **Іконка показує поточну тему** — сонце для світлої, місяць для темної.
-- **Розклад** — «світла з 08:00, темна з 20:00» (час налаштовується). Якщо ПК був вимкнений у момент переходу, потрібна тема застосовується одразу при старті.
-- **Ручне перемикання головніше за розклад** — якщо ви перемкнули тему самі, розклад мовчить до наступної точки. Це переживає перезавантаження.
-- **Плаваючий віджет** на робочому столі — перемикач із підписом, коли буде наступна зміна. Перетягується мишею, запам'ятовує позицію.
-- **Гаряча клавіша** `Ctrl+Alt+D` — працює з будь-якої програми.
-- **Автозапуск разом із Windows** — одним чекбоксом.
+> The interface is currently in Ukrainian only — see [Known limitations](#known-limitations).
 
 ---
 
-## Встановлення
+## Features
 
-1. Завантажте `DarkLight.exe` зі сторінки [Releases](https://github.com/Kepar1337/Dark-Light/releases/latest).
-2. Потрібен **.NET 10 Desktop Runtime (x64)** — [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0). Якщо його немає, Windows покаже про це повідомлення при першому запуску.
-3. Покладіть `DarkLight.exe` у будь-яку папку (наприклад, `%LOCALAPPDATA%\Programs\DarkLight`) і запустіть.
-4. Увімкніть «Запускати разом із Windows» у налаштуваннях, якщо потрібно.
+- **Left-click the tray icon** — switch the theme instantly.
+- **The icon shows the current theme** — a sun for light, a moon for dark.
+- **Schedule** — "light from 08:00, dark from 20:00" (times are configurable). If the PC was off at the switch time, the right theme is applied as soon as the app starts.
+- **Manual switching wins over the schedule** — if you change the theme yourself, the schedule stays quiet until its next switch point. This survives a reboot.
+- **Floating desktop widget** — a toggle with a caption showing when the next change happens. Drag it anywhere; it remembers its position.
+- **Global hotkey** `Ctrl+Alt+D` — works from any app.
+- **Start with Windows** — a single checkbox.
 
-Поруч із `.exe` у релізі лежить `DarkLight.exe.sha256` — контрольна сума, якщо хочете перевірити файл:
+---
+
+## Installation
+
+1. Download `DarkLight.exe` from the [Releases](https://github.com/Kepar1337/Dark-Light/releases/latest) page.
+2. You need the **.NET 10 Desktop Runtime (x64)** — [dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0). If it's missing, Windows will tell you on first launch.
+3. Put `DarkLight.exe` in any folder (for example, `%LOCALAPPDATA%\Programs\DarkLight`) and run it.
+4. To start it with Windows, tick **«Запускати разом із Windows»** (Start with Windows) in the settings.
+
+Each release ships a `DarkLight.exe.sha256` checksum next to the `.exe`, if you want to verify the file:
 
 ```powershell
 Get-FileHash DarkLight.exe -Algorithm SHA256
 ```
 
-Інсталятора немає — це один файл, який нічого не прописує в систему, крім двох ключів реєстру в `HKEY_CURRENT_USER`.
+There's no installer — it's a single file that writes nothing to the system except two registry values under `HKEY_CURRENT_USER`.
 
-> **SmartScreen.** Файл не підписаний сертифікатом, тому при першому запуску Windows може показати «Систему захисту Windows заблоковано». Натисніть **Докладніше → Виконати в будь-якому разі**.
+> **SmartScreen.** The file isn't code-signed, so on first launch Windows may show "Windows protected your PC". Click **More info → Run anyway**.
 
-### Збірка з коду
+### Building from source
 
 ```
 dotnet test
 dotnet publish src/DarkLight/DarkLight.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-Результат — `publish/DarkLight.exe`, близько 2.8 МБ.
+The output is `publish/DarkLight.exe`, about 2.8 MB.
 
 ---
 
-## Використання
+## Usage
 
-### Трей
+### Tray
 
-| Дія | Результат |
+| Action | Result |
 |---|---|
-| Лівий клік | Перемкнути тему |
-| Наведення | Поточна тема і час наступної зміни за розкладом |
-| Правий клік | Меню: тема, розклад, віджет, налаштування, про програму, вихід |
+| Left click | Switch theme |
+| Hover | Current theme and the time of the next scheduled change |
+| Right click | Menu: theme, schedule, widget, settings, about, exit |
 
-Windows 11 ховає іконки нових програм у переповнення (стрілка `^` біля годинника). Щоб закріпити іконку на панелі: **Параметри → Персоналізація → Панель задач → Інші піктограми в системному треї** → увімкнути `DarkLight`.
+Windows 11 hides icons of new apps in the overflow area (the `^` arrow next to the clock). To pin the icon to the taskbar: **Settings → Personalization → Taskbar → Other system tray icons** → turn on `DarkLight`.
 
-### Віджет
+### Widget
 
-- Перетягується за будь-яку точку фону.
-- Клік по перемикачу — зміна теми.
-- Подвійний клік по фону — налаштування.
-- Правий клік — те саме меню, що й у треї.
-- `Alt+F4` — сховати (програма продовжує працювати в треї).
+- Drag it by any point of the background.
+- Click the toggle to switch the theme.
+- Double-click the background to open settings.
+- Right-click for the same menu as in the tray.
+- `Alt+F4` hides it (the app keeps running in the tray).
 
-### Розклад
+### Schedule
 
-Увімкніть «Автоматично міняти тему за розкладом» і задайте два моменти часу у форматі `HH:mm`. Розклад коректно працює через північ — наприклад, «світла з 22:00, темна з 06:00».
+Tick **«Автоматично міняти тему за розкладом»** (change the theme automatically on a schedule) and set two times in `HH:mm` format. The schedule works correctly across midnight — for example, "light from 22:00, dark from 06:00".
 
-Якщо ви перемкнете тему вручну о 21:00, розклад не поверне її назад — він знову візьме керування о 08:00, у наступній точці розкладу.
+If you switch the theme manually at 21:00, the schedule won't flip it back — it takes control again at 08:00, its next switch point.
 
-### Файли
+### Files
 
-| Що | Де |
+| What | Where |
 |---|---|
-| Налаштування | `%APPDATA%\DarkLight\settings.json` |
-| Логи | `%APPDATA%\DarkLight\logs\darklight-*.log` (7 днів, до 1 МБ на файл) |
-| Автозапуск | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run`, значення `DarkLight` |
-| Тема Windows | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize` |
+| Settings | `%APPDATA%\DarkLight\settings.json` |
+| Logs | `%APPDATA%\DarkLight\logs\darklight-*.log` (7 days, up to 1 MB per file) |
+| Autostart | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run`, value `DarkLight` |
+| Windows theme | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize` |
 
-Щоб повністю видалити програму: вимкніть автозапуск, вийдіть із програми, видаліть `.exe` і папку `%APPDATA%\DarkLight`.
-
----
-
-## Відомі обмеження
-
-- **Старі програми не перемальовуються.** Windows розсилає повідомлення про зміну теми, але застосунки на старих версіях Win32 його ігнорують. Такі вікна залишаться у попередній темі до перезапуску самої програми. Це поведінка Windows, а не Dark-Light; програма свідомо **не** перезапускає `explorer.exe`, бо це закриває відкриті вікна Провідника.
-- **Гаряча клавіша може бути зайнята.** Якщо `Ctrl+Alt+D` уже зареєстрована іншою програмою, у налаштуваннях з'явиться підпис про це — виберіть іншу комбінацію.
-- **Один екземпляр на сеанс.** При швидкому перемиканні користувачів або в кількох сеансах RDP кожен сеанс має власний екземпляр — тема в Windows налаштовується для кожного користувача окремо.
-- **Акцентний колір і шпалери не змінюються** — свідомо, щоб не ламати ваші налаштування.
-- **Тільки українська мова інтерфейсу.**
+To remove the app completely: turn off autostart, exit the app, delete the `.exe` and the `%APPDATA%\DarkLight` folder.
 
 ---
 
-## Технічно
+## Known limitations
+
+- **Older apps don't repaint.** Windows broadcasts a theme-change message, but apps built on older Win32 versions ignore it. Their windows keep the previous theme until the app itself is restarted. This is Windows behavior, not Dark-Light; the app deliberately does **not** restart `explorer.exe`, because that closes open File Explorer windows.
+- **The hotkey may be taken.** If `Ctrl+Alt+D` is already registered by another app, the settings will say so — pick a different combination.
+- **One instance per session.** With fast user switching or several RDP sessions, each session runs its own instance — the Windows theme is set per user.
+- **Accent color and wallpaper are left alone** — on purpose, so your settings don't break.
+- **The interface is Ukrainian only.**
+
+---
+
+## Under the hood
 
 - .NET 10, WPF, x64. MVVM + `Microsoft.Extensions.Hosting`.
-- Тема застосовується записом `AppsUseLightTheme` і `SystemUsesLightTheme` та розсилкою `WM_SETTINGCHANGE`/`ImmersiveColorSet` із таймаутом 100 мс.
-- Розклад перевіряється раз на 30 секунд, а також після виходу зі сну, зміни системного часу й розблокування сеансу.
-- У спокої: близько 26 МБ приватної пам'яті, 0% CPU.
-- Жодних мережевих запитів і жодної телеметрії.
+- The theme is applied by writing `AppsUseLightTheme` and `SystemUsesLightTheme` and broadcasting `WM_SETTINGCHANGE`/`ImmersiveColorSet` with a 100 ms timeout.
+- The schedule is checked every 30 seconds, and also after waking from sleep, a system time change and a session unlock.
+- At idle: about 26 MB of private memory, 0% CPU.
+- No network requests and no telemetry.
 
-Документи проєкту: [PLAN.md](PLAN.md) — задум і пріоритети, [SPEC.md](SPEC.md) — технічна специфікація (розділ 15 — відхилення, зроблені під час реалізації).
-
----
-
-## Внесок
-
-Баг-репорти й пропозиції — в [Issues](https://github.com/Kepar1337/Dark-Light/issues). До лога помилки додавайте `%APPDATA%\DarkLight\logs\darklight-*.log`.
-
-Перед pull request'ом переконайтесь, що `dotnet build` і `dotnet test` проходять: `TreatWarningsAsErrors` увімкнено, тому будь-яке попередження валить збірку. Мова коду й commit-меседжів — англійська, мова інтерфейсу й документації — українська.
+Project docs (in Ukrainian): [PLAN.md](PLAN.md) — the idea and priorities, [SPEC.md](SPEC.md) — the technical specification (section 15 lists deviations made during implementation).
 
 ---
 
-## Ліцензія
+## Contributing
+
+Bug reports and suggestions go to [Issues](https://github.com/Kepar1337/Dark-Light/issues). Please attach `%APPDATA%\DarkLight\logs\darklight-*.log` to bug reports.
+
+Before opening a pull request, make sure `dotnet build` and `dotnet test` pass: `TreatWarningsAsErrors` is on, so any warning fails the build. Code and commit messages are in English; the interface and project docs are in Ukrainian.
+
+---
+
+## License
 
 [GNU General Public License v3.0](LICENSE).
 
