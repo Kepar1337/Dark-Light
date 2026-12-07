@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -169,11 +170,37 @@ internal sealed partial class UpdateService : IUpdateService
     {
         _logger.LogInformation("Restarting into the updated executable.");
 
-        Process.Start(new ProcessStartInfo(
-            _options.ExecutablePath,
-            $"{StartupOptions.MinimizedSwitch} {StartupOptions.UpdatedSwitch}"));
+        string exe = _options.ExecutablePath;
 
-        Application.Current.Shutdown();
+        try
+        {
+            // The new process waits for this one's mutex, so it is safe to start it before shutting down.
+            using Process? started = Process.Start(new ProcessStartInfo(
+                exe,
+                $"{StartupOptions.MinimizedSwitch} {StartupOptions.UpdatedSwitch}"));
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        {
+            // E.g. antivirus blocking the fresh unsigned exe: put the previous build back (renaming the
+            // running image is allowed) so the installed version keeps working.
+            _logger.LogError(ex, "Starting the updated executable failed; rolling back.");
+            RollBack(exe);
+            throw new UpdateException(UpdateError.ReplaceFailed, "The updated executable could not be started.", ex);
+        }
+
+        Application.Current?.Shutdown();
+    }
+
+    private void RollBack(string exe)
+    {
+        try
+        {
+            File.Move(ExeReplacer.OldPath(exe), exe, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogError(ex, "Rolling back {Exe} failed.", exe);
+        }
     }
 
     private async Task<string> DownloadExpectedHashAsync(Uri url, CancellationToken cancellationToken)

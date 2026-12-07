@@ -95,6 +95,12 @@ public sealed partial class UpdateViewModel : ObservableObject
             // The window was closed while the check was still running.
             return;
         }
+        catch (Exception)
+        {
+            // The service logs its own failures; never leave the window stuck on "Checking".
+            Fail(UpdateError.Unexpected);
+            return;
+        }
 
         switch (result)
         {
@@ -132,18 +138,20 @@ public sealed partial class UpdateViewModel : ObservableObject
         try
         {
             await _updateService.InstallAsync(newest, new Progress<double>(value => Progress = value), _cancellation.Token);
+            _updateService.RestartIntoNewVersion();
         }
         catch (UpdateException ex)
         {
             Fail(ex.Error);
-            return;
         }
         catch (OperationCanceledException)
         {
-            return;
+            // The window was closed while downloading.
         }
-
-        _updateService.RestartIntoNewVersion();
+        catch (Exception)
+        {
+            Fail(UpdateError.Unexpected);
+        }
     }
 
     [RelayCommand]

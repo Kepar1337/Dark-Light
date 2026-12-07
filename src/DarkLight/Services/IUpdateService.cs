@@ -21,5 +21,6 @@ public interface IUpdateService
     Task InstallAsync(ReleaseInfo release, IProgress<double>? progress, CancellationToken cancellationToken = default);
 
     /// <summary>Starts the freshly installed executable and shuts this instance down.</summary>
+    /// <exception cref="UpdateException">The new executable could not be started; the installed version is restored.</exception>
     void RestartIntoNewVersion();
 }

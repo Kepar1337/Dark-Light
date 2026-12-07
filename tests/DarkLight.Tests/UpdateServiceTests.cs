@@ -147,6 +147,20 @@ public sealed class UpdateServiceTests : IDisposable
         Assert.False(File.Exists(ExeReplacer.NewPath(_exe)));
     }
 
+    [Fact]
+    public async Task Restart_WhenNewExeCannotStart_RollsBackAndThrows()
+    {
+        // The "executable" is a text file, so starting it fails with a Win32Exception.
+        byte[] payload = Encoding.UTF8.GetBytes("new build");
+        UpdateService service = CreateService();
+        await service.InstallAsync(ServeRelease(payload, Hash(payload)), null);
+
+        var error = Assert.Throws<UpdateException>(service.RestartIntoNewVersion);
+
+        Assert.Equal(UpdateError.ReplaceFailed, error.Error);
+        Assert.Equal("old", File.ReadAllText(_exe));
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     private UpdateService CreateService(string? exe = null) =>

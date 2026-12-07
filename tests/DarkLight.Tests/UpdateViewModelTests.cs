@@ -79,6 +79,46 @@ public class UpdateViewModelTests
         Assert.False(_service.Restarted);
     }
 
+    [Fact]
+    public async Task Install_RestartFailure_ShowsError()
+    {
+        _service.CheckResult = new UpdateCheckResult.Available([Release("1.0.3", "")]);
+        _service.RestartError = new UpdateException(UpdateError.ReplaceFailed, "cannot start");
+        var viewModel = new UpdateViewModel(_service);
+        await viewModel.CheckCommand.ExecuteAsync(null);
+
+        await viewModel.InstallCommand.ExecuteAsync(null);
+
+        Assert.Equal(UpdateState.Failed, viewModel.State);
+        Assert.Equal(UpdateErrorMessages.Describe(UpdateError.ReplaceFailed), viewModel.ErrorText);
+    }
+
+    [Fact]
+    public async Task Check_UnexpectedException_ShowsError()
+    {
+        _service.CheckException = new InvalidOperationException("boom");
+        var viewModel = new UpdateViewModel(_service);
+
+        await viewModel.CheckCommand.ExecuteAsync(null);
+
+        Assert.Equal(UpdateState.Failed, viewModel.State);
+        Assert.Equal(UpdateErrorMessages.Describe(UpdateError.Unexpected), viewModel.ErrorText);
+    }
+
+    [Fact]
+    public async Task Install_UnexpectedException_ShowsError()
+    {
+        _service.CheckResult = new UpdateCheckResult.Available([Release("1.0.3", "")]);
+        _service.InstallException = new InvalidOperationException("boom");
+        var viewModel = new UpdateViewModel(_service);
+        await viewModel.CheckCommand.ExecuteAsync(null);
+
+        await viewModel.InstallCommand.ExecuteAsync(null);
+
+        Assert.Equal(UpdateState.Failed, viewModel.State);
+        Assert.Equal(UpdateErrorMessages.Describe(UpdateError.Unexpected), viewModel.ErrorText);
+    }
+
     private static ReleaseInfo Release(string version, string body)
     {
         string tag = "v" + version;
@@ -97,6 +137,12 @@ public class UpdateViewModelTests
 
         public UpdateException? InstallError { get; set; }
 
+        public UpdateException? RestartError { get; set; }
+
+        public Exception? CheckException { get; set; }
+
+        public Exception? InstallException { get; set; }
+
         public ReleaseInfo? Installed { get; private set; }
 
         public bool Restarted { get; private set; }
@@ -106,7 +152,7 @@ public class UpdateViewModelTests
         public Uri ReleasesPageUrl { get; } = new($"{ReleaseJson.Repo}/releases");
 
         public Task<UpdateCheckResult> CheckAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(CheckResult);
+            CheckException is not null ? throw CheckException : Task.FromResult(CheckResult);
 
         public Task InstallAsync(ReleaseInfo release, IProgress<double>? progress, CancellationToken cancellationToken = default)
         {
@@ -115,10 +161,23 @@ public class UpdateViewModelTests
                 throw InstallError;
             }
 
+            if (InstallException is not null)
+            {
+                throw InstallException;
+            }
+
             Installed = release;
             return Task.CompletedTask;
         }
 
-        public void RestartIntoNewVersion() => Restarted = true;
+        public void RestartIntoNewVersion()
+        {
+            if (RestartError is not null)
+            {
+                throw RestartError;
+            }
+
+            Restarted = true;
+        }
     }
 }
