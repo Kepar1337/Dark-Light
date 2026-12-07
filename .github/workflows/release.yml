@@ -22,9 +22,20 @@ jobs:
 
       - name: Extract release notes from CHANGELOG.md
         shell: pwsh
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          $tag = '${{ github.event.inputs.tag || github.ref_name }}'
+          $tag = $env:TAG
           $version = $tag.TrimStart('v')
+
+          # A tag that differs from <Version> would ship a build that keeps offering itself as an update.
+          $props = Get-Content Directory.Build.props -Raw -Encoding utf8
+          if ($props -notmatch '<Version>([^<]+)</Version>') { Write-Error "Directory.Build.props has no <Version>."; exit 1 }
+          if ($Matches[1].Trim() -ne $version) {
+            Write-Error "Tag $tag does not match <Version> $($Matches[1].Trim()) in Directory.Build.props."
+            exit 1
+          }
+
           $lines = Get-Content CHANGELOG.md -Encoding utf8
           $header = "^## \[$([regex]::Escape($version))\]"
 
