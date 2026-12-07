@@ -15,8 +15,6 @@ namespace DarkLight.Services;
 /// <summary>Checks GitHub Releases and installs a newer build in place (FR-60…FR-65).</summary>
 internal sealed partial class UpdateService : IUpdateService
 {
-    private const string UpdatedSwitch = "--updated";
-
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(2);
 
@@ -173,7 +171,7 @@ internal sealed partial class UpdateService : IUpdateService
 
         Process.Start(new ProcessStartInfo(
             _options.ExecutablePath,
-            $"{StartupOptions.MinimizedSwitch} {UpdatedSwitch}"));
+            $"{StartupOptions.MinimizedSwitch} {StartupOptions.UpdatedSwitch}"));
 
         Application.Current.Shutdown();
     }

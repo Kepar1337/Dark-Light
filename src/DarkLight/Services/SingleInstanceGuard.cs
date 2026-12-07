@@ -13,17 +13,30 @@ namespace DarkLight.Services;
 /// </summary>
 internal sealed class SingleInstanceGuard : IDisposable
 {
-    private const string MutexName = @"Local\DarkLight.SingleInstance";
-    private const string SignalName = @"Local\DarkLight.ShowWidget";
+    private const string DefaultMutexName = @"Local\DarkLight.SingleInstance";
+    private const string DefaultSignalName = @"Local\DarkLight.ShowWidget";
 
     private readonly ILogger<SingleInstanceGuard> _logger;
+    private readonly string _mutexName;
+    private readonly string _signalName;
 
     private Mutex? _mutex;
     private EventWaitHandle? _signal;
     private ManualResetEventSlim? _stop;
     private Thread? _listener;
 
-    public SingleInstanceGuard(ILogger<SingleInstanceGuard> logger) => _logger = logger;
+    public SingleInstanceGuard(ILogger<SingleInstanceGuard> logger)
+        : this(logger, DefaultMutexName, DefaultSignalName)
+    {
+    }
+
+    /// <summary>Custom names keep tests away from a real running instance.</summary>
+    internal SingleInstanceGuard(ILogger<SingleInstanceGuard> logger, string mutexName, string signalName)
+    {
+        _logger = logger;
+        _mutexName = mutexName;
+        _signalName = signalName;
+    }
 
     /// <summary>Raised on a background thread when another instance asks this one to come forward.</summary>
     public event EventHandler? SecondInstanceStarted;
@@ -33,11 +46,15 @@ internal sealed class SingleInstanceGuard : IDisposable
     /// Returns <c>false</c> when another instance already owns the session; in that case the running
     /// instance has been signalled and the caller must shut down.
     /// </summary>
-    public bool TryAcquire()
+    /// <param name="waitForRelease">
+    /// How long to wait for the current owner to exit before giving up. Non-zero only right after an
+    /// update, when the previous version is still shutting down (FR-64).
+    /// </param>
+    public bool TryAcquire(TimeSpan waitForRelease = default)
     {
-        _mutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
+        _mutex = new Mutex(initiallyOwned: true, _mutexName, out bool createdNew);
 
-        if (!createdNew)
+        if (!createdNew && !WaitForRelease(_mutex, waitForRelease))
         {
             SignalPrimaryInstance();
             _mutex.Dispose();
@@ -49,11 +66,35 @@ internal sealed class SingleInstanceGuard : IDisposable
         return true;
     }
 
+    private bool WaitForRelease(Mutex mutex, TimeSpan timeout)
+    {
+        if (timeout <= TimeSpan.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            bool acquired = mutex.WaitOne(timeout);
+            if (!acquired)
+            {
+                _logger.LogWarning("The previous instance did not exit within {Timeout}.", timeout);
+            }
+
+            return acquired;
+        }
+        catch (AbandonedMutexException)
+        {
+            // The previous owner exited without releasing it; the mutex now belongs to this thread.
+            return true;
+        }
+    }
+
     private void SignalPrimaryInstance()
     {
         try
         {
-            if (EventWaitHandle.TryOpenExisting(SignalName, out EventWaitHandle? handle))
+            if (EventWaitHandle.TryOpenExisting(_signalName, out EventWaitHandle? handle))
             {
                 using (handle)
                 {
@@ -76,7 +117,7 @@ internal sealed class SingleInstanceGuard : IDisposable
 
     private void StartListening()
     {
-        _signal = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, SignalName);
+        _signal = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, _signalName);
         _stop = new ManualResetEventSlim(false);
 
         _listener = new Thread(ListenLoop)
