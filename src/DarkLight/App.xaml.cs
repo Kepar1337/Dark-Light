@@ -19,12 +19,15 @@ public partial class App : Application
 {
     private const int SecondInstanceExitCode = 0;
 
+    /// <summary>How long a freshly updated instance waits for the previous one to exit (FR-64).</summary>
+    private static readonly TimeSpan UpdatedInstanceWait = TimeSpan.FromSeconds(10);
+
     private IHost? _host;
     private SingleInstanceGuard? _guard;
     private TrayIconView? _trayIcon;
     private WidgetWindow? _widget;
     private ILogger<App>? _logger;
-    private StartupOptions _options = new(Minimized: false);
+    private StartupOptions _options = new(Minimized: false, Updated: false);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -38,7 +41,7 @@ public partial class App : Application
 
         // The guard runs before the host so a second instance exits without paying for DI startup.
         _guard = new SingleInstanceGuard(new SerilogLoggerFactory(Log.Logger).CreateLogger<SingleInstanceGuard>());
-        if (!_guard.TryAcquire())
+        if (!_guard.TryAcquire(_options.Updated ? UpdatedInstanceWait : TimeSpan.Zero))
         {
             _guard.Dispose();
             _guard = null;
@@ -51,6 +54,9 @@ public partial class App : Application
 
         _host = BuildHost(_guard);
         _logger = _host.Services.GetRequiredService<ILogger<App>>();
+
+        // Leftovers of a previous update: the replaced exe (.old) or an interrupted download (.new).
+        ExeReplacer.CleanUp(_host.Services.GetRequiredService<UpdateOptions>().ExecutablePath, _logger);
 
         // Settings first: the schedule's start-up catch-up runs inside Host.Start() and needs them.
         _host.Services.GetRequiredService<ISettingsService>().Load();
@@ -90,13 +96,6 @@ public partial class App : Application
     {
         _logger?.LogInformation("Dark-Light is shutting down (exit code: {ExitCode}).", e.ApplicationExitCode);
 
-        if (_guard is not null)
-        {
-            _guard.SecondInstanceStarted -= OnSecondInstanceStarted;
-            _guard.Dispose();
-            _guard = null;
-        }
-
         if (_host is not null)
         {
             _host.Services.GetRequiredService<ISettingsService>().SaveNow();
@@ -117,6 +116,15 @@ public partial class App : Application
             _host.StopAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
             _host.Dispose();
             _host = null;
+        }
+
+        // Released last: an updated instance waits on this mutex and must not start (settings, hotkey,
+        // tray icon) while this one is still tearing down. Still on the UI thread, which owns the mutex.
+        if (_guard is not null)
+        {
+            _guard.SecondInstanceStarted -= OnSecondInstanceStarted;
+            _guard.Dispose();
+            _guard = null;
         }
 
         Log.CloseAndFlush();
@@ -140,6 +148,17 @@ public partial class App : Application
         builder.Services.AddSingleton<IScheduleService>(sp => sp.GetRequiredService<ScheduleService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<ScheduleService>());
         builder.Services.AddSingleton<IAutostartService, AutostartService>();
+        builder.Services.AddSingleton(UpdateOptions.Default);
+
+        // Resolved only when the update window opens, so no HttpClient exists before the user asks (FR-60).
+        builder.Services.AddSingleton<IUpdateService>(sp =>
+        {
+            UpdateOptions options = sp.GetRequiredService<UpdateOptions>();
+            return new UpdateService(
+                UpdateService.CreateHttpClient(options.CurrentVersion),
+                options,
+                sp.GetRequiredService<ILogger<UpdateService>>());
+        });
         builder.Services.AddSingleton<HotKeyManager>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HotKeyManager>());
         builder.Services.AddSingleton<IWindowManager, WindowManager>();
@@ -147,6 +166,8 @@ public partial class App : Application
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<SettingsWindow>();
         builder.Services.AddTransient<AboutWindow>();
+        builder.Services.AddTransient<UpdateViewModel>();
+        builder.Services.AddTransient<UpdateWindow>();
         builder.Services.AddSingleton<TrayViewModel>();
         builder.Services.AddSingleton<TrayIconView>();
         builder.Services.AddSingleton<WidgetViewModel>();

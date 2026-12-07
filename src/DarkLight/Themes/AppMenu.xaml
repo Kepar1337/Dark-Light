@@ -50,6 +50,12 @@
             </MenuItem.Icon>
         </MenuItem>
 
+        <MenuItem Header="Перевірити оновлення" Command="{Binding MenuContext.CheckForUpdatesCommand}">
+            <MenuItem.Icon>
+                <TextBlock Text="{StaticResource UpdateGlyph}" Style="{StaticResource MenuGlyphStyle}" />
+            </MenuItem.Icon>
+        </MenuItem>
+
         <MenuItem Header="Про програму" Command="{Binding MenuContext.OpenAboutCommand}">
             <MenuItem.Icon>
                 <TextBlock Text="{StaticResource InfoGlyph}" Style="{StaticResource MenuGlyphStyle}" />

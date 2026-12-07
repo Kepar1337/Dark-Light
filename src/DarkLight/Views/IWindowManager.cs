@@ -7,6 +7,9 @@ public interface IWindowManager
 
     void ShowAbout();
 
+    /// <summary>Opens the update window, which immediately checks GitHub (FR-60).</summary>
+    void ShowUpdate();
+
     /// <summary>Closes any dialog still open, on application shutdown.</summary>
     void CloseAll();
 }

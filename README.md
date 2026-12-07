@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/Kepar1337/Dark-Light?label=release)](https://github.com/Kepar1337/Dark-Light/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
-A lightweight Windows system tray app that switches between the light and dark theme **in one click** and changes it **on a schedule**. One process, one `.exe`, no services, no admin rights, no network.
+A lightweight Windows system tray app that switches between the light and dark theme **in one click** and changes it **on a schedule**. One process, one `.exe`, no services, no admin rights, no network unless you click "Check for updates".
 
 **[⬇ Download the latest version](https://github.com/Kepar1337/Dark-Light/releases/latest)**
 
@@ -33,6 +33,7 @@ A lightweight Windows system tray app that switches between the light and dark t
 - **Floating desktop widget** — a toggle with a caption showing when the next change happens. Drag it anywhere; it remembers its position.
 - **Global hotkey** `Ctrl+Alt+D` — works from any app.
 - **Start with Windows** — a single checkbox.
+- **Updates on request** — tray menu → "Перевірити оновлення" shows what changed and installs the new version in one click.
 
 ---
 
@@ -119,7 +120,7 @@ To remove the app completely: turn off autostart, exit the app, delete the `.exe
 - The theme is applied by writing `AppsUseLightTheme` and `SystemUsesLightTheme` and broadcasting `WM_SETTINGCHANGE`/`ImmersiveColorSet` with a 100 ms timeout.
 - The schedule is checked every 30 seconds, and also after waking from sleep, a system time change and a session unlock.
 - At idle: about 26 MB of private memory, 0% CPU.
-- No network requests and no telemetry.
+- No network requests except the manual "Check for updates", and no telemetry.
 
 Project docs (in Ukrainian): [PLAN.md](PLAN.md) — the idea and priorities, [SPEC.md](SPEC.md) — the technical specification (section 15 lists deviations made during implementation).
 

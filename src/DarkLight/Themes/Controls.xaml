@@ -14,6 +14,7 @@
     <sys:String x:Key="InfoGlyph">&#xE946;</sys:String>
     <sys:String x:Key="ExitGlyph">&#xE711;</sys:String>
     <sys:String x:Key="WidgetGlyph">&#xE737;</sys:String>
+    <sys:String x:Key="UpdateGlyph">&#xE896;</sys:String>
 
     <!-- Deliberately sets no Foreground: the menu item template tints the icon host and lets the value
          inherit, which a local Foreground here would override. -->
