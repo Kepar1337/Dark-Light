@@ -59,6 +59,11 @@ public static class ReleaseFeedParser
     {
         release = null;
 
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
         if (IsTrue(element, "draft") || IsTrue(element, "prerelease"))
         {
             return false;
@@ -77,9 +82,13 @@ public static class ReleaseFeedParser
         {
             foreach (JsonElement asset in assets.EnumerateArray())
             {
-                string? name = GetString(asset, "name");
-                TryGetUri(GetString(asset, "browser_download_url"), out Uri? url);
+                if (asset.ValueKind != JsonValueKind.Object
+                    || !TryGetUri(GetString(asset, "browser_download_url"), out Uri? url))
+                {
+                    continue;
+                }
 
+                string? name = GetString(asset, "name");
                 if (name == ExeAssetName)
                 {
                     exe = url;

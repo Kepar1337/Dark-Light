@@ -86,6 +86,7 @@ internal sealed class SingleInstanceGuard : IDisposable
         catch (AbandonedMutexException)
         {
             // The previous owner exited without releasing it; the mutex now belongs to this thread.
+            _logger.LogWarning("The previous instance exited without releasing the mutex.");
             return true;
         }
     }

@@ -44,6 +44,45 @@ public class ReleaseFeedParserTests
     }
 
     [Fact]
+    public void GetNewerReleases_SkipsEntriesThatAreNotObjects()
+    {
+        string json = "[1, null, \"text\", " + ReleaseJson.Release("v1.0.2") + "]";
+
+        Assert.Equal(new[] { new Version(1, 0, 2) }, ReleaseFeedParser.GetNewerReleases(json, Current).Select(r => r.Version));
+    }
+
+    [Fact]
+    public void GetNewerReleases_SkipsReleaseWithOnlyTheExeAsset()
+    {
+        string json = ReleaseJson.Feed(ReleaseJson.Release("v1.0.2").Replace("DarkLight.exe.sha256", "other.txt"));
+
+        Assert.Empty(ReleaseFeedParser.GetNewerReleases(json, Current));
+    }
+
+    [Fact]
+    public void GetNewerReleases_SkipsReleaseWithNonHttpsAssetUrl()
+    {
+        string json = ReleaseJson.Feed(ReleaseJson.Release("v1.0.2").Replace("https://github.com/Kepar1337/Dark-Light/releases/download", "http://github.com/Kepar1337/Dark-Light/releases/download"));
+
+        Assert.Empty(ReleaseFeedParser.GetNewerReleases(json, Current));
+    }
+
+    [Fact]
+    public void GetNewerReleases_BadDuplicateAssetDoesNotReplaceGoodOne()
+    {
+        // A malformed asset entry and a later duplicate with an unusable URL follow the good assets.
+        string release = ReleaseJson.Release("v1.0.2");
+        int assetsEnd = release.LastIndexOf(']');
+        string withDuplicate = release.Insert(
+            assetsEnd,
+            ", 7, { \"name\": \"DarkLight.exe\", \"browser_download_url\": \"ftp://x/y\" }");
+
+        Assert.Equal(
+            new Uri(ReleaseJson.ExeUrl("v1.0.2")),
+            Assert.Single(ReleaseFeedParser.GetNewerReleases(ReleaseJson.Feed(withDuplicate), Current)).ExeUrl);
+    }
+
+    [Fact]
     public void GetNewerReleases_SkipsTagsThatAreNotVersions()
     {
         string json = ReleaseJson.Feed(ReleaseJson.Release("nightly"), ReleaseJson.Release("v1.0.2"));
