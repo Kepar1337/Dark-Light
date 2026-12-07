@@ -20,6 +20,8 @@ internal sealed class ScheduleService : IScheduleService, IHostedService, IDispo
     private readonly ILogger<ScheduleService> _logger;
 
     private DispatcherTimer? _timer;
+    private DispatcherTimer? _shellRefreshTimer;
+    private long _lastTimerTickMs;
     private bool _ticking;
     private bool _invalidScheduleReported;
 
@@ -32,6 +34,12 @@ internal sealed class ScheduleService : IScheduleService, IHostedService, IDispo
         _settingsService = settingsService;
         _logger = logger;
     }
+
+    /// <summary>
+    /// How long after a wake-up the theme broadcast is repeated. Right after resume Explorer can still
+    /// be unresponsive and miss the broadcast; a few seconds later it is reliably back.
+    /// </summary>
+    internal TimeSpan ShellRefreshDelay { get; init; } = TimeSpan.FromSeconds(10);
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -46,7 +54,8 @@ internal sealed class ScheduleService : IScheduleService, IHostedService, IDispo
         {
             Interval = TickInterval,
         };
-        _timer.Tick += (_, _) => Tick("timer");
+        _lastTimerTickMs = Environment.TickCount64;
+        _timer.Tick += (_, _) => OnTimerTick(Environment.TickCount64);
         _timer.Start();
 
         // Catch-up (FR-23): the very same tick, so a manual override that survived a reboot is honoured.
@@ -67,6 +76,9 @@ internal sealed class ScheduleService : IScheduleService, IHostedService, IDispo
         _timer?.Stop();
         _timer = null;
 
+        _shellRefreshTimer?.Stop();
+        _shellRefreshTimer = null;
+
         return Task.CompletedTask;
     }
 
@@ -81,6 +93,75 @@ internal sealed class ScheduleService : IScheduleService, IHostedService, IDispo
         }
 
         Tick(reason);
+    }
+
+    /// <summary>
+    /// A tick that arrives much later than the interval means the machine slept: the overdue timer
+    /// fires in the first moments after resume, often before <c>PowerModeChanged</c> does.
+    /// <see cref="Environment.TickCount64"/> keeps counting during sleep, which is what makes the gap visible.
+    /// </summary>
+    internal static bool IsLateTick(long previousMs, long nowMs) =>
+        nowMs - previousMs > TickInterval.TotalMilliseconds * 2;
+
+    internal void OnTimerTick(long nowMs)
+    {
+        long previousMs = _lastTimerTickMs;
+        _lastTimerTickMs = nowMs;
+
+        if (IsLateTick(previousMs, nowMs))
+        {
+            ResyncAfterWake("wake");
+            return;
+        }
+
+        Tick("timer");
+    }
+
+    /// <summary>
+    /// Runs the tick and then repeats the theme broadcast after <see cref="ShellRefreshDelay"/>. A theme
+    /// applied while the system is still resuming can be written to the registry yet never reach
+    /// Explorer, and the next ticks would not notice because the theme already matches the schedule.
+    /// </summary>
+    private void ResyncAfterWake(string reason)
+    {
+        Resync(reason);
+        ScheduleShellRefresh();
+    }
+
+    private void ScheduleShellRefresh()
+    {
+        Dispatcher? dispatcher = Application.Current?.Dispatcher;
+
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(ScheduleShellRefresh);
+            return;
+        }
+
+        if (_shellRefreshTimer is null)
+        {
+            _shellRefreshTimer = new DispatcherTimer(DispatcherPriority.Background);
+            _shellRefreshTimer.Tick += OnShellRefreshTimerTick;
+        }
+
+        // Restarted rather than stacked: a late tick, Resume and unlock often arrive within seconds.
+        _shellRefreshTimer.Stop();
+        _shellRefreshTimer.Interval = ShellRefreshDelay;
+        _shellRefreshTimer.Start();
+    }
+
+    private void OnShellRefreshTimerTick(object? sender, EventArgs e)
+    {
+        _shellRefreshTimer?.Stop();
+
+        try
+        {
+            _themeService.Rebroadcast();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Theme re-broadcast after wake failed.");
+        }
     }
 
     private void Tick(string reason)
@@ -209,23 +290,27 @@ internal sealed class ScheduleService : IScheduleService, IHostedService, IDispo
         Resync("settings changed");
     }
 
-    private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    internal void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode == PowerModes.Resume)
         {
-            Resync("resume");
+            ResyncAfterWake("resume");
         }
     }
 
     private void OnTimeChanged(object? sender, EventArgs e) => Resync("system time changed");
 
-    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    internal void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
     {
         if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.SessionLogon)
         {
-            Resync("session unlock");
+            ResyncAfterWake("session unlock");
         }
     }
 
-    public void Dispose() => _timer?.Stop();
+    public void Dispose()
+    {
+        _timer?.Stop();
+        _shellRefreshTimer?.Stop();
+    }
 }

@@ -104,6 +104,12 @@ internal sealed class ThemeService : IThemeService, IDisposable
         ThemeChanged?.Invoke(this, new ThemeChangedEventArgs(actual, ApplySource.External));
     }
 
+    public void Rebroadcast()
+    {
+        Broadcast();
+        _logger.LogInformation("Theme change re-broadcast: {Mode}.", _lastKnownTheme);
+    }
+
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category != UserPreferenceCategory.General)

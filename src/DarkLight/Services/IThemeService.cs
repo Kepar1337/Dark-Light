@@ -34,4 +34,11 @@ public interface IThemeService
     /// <c>UserPreferenceChanged</c> (FR-6).
     /// </summary>
     void SyncFromRegistry();
+
+    /// <summary>
+    /// Repeats the <c>WM_SETTINGCHANGE</c> broadcast for the theme already in the registry, without
+    /// writing anything. Explorer does not re-read the registry on its own, so a broadcast it missed
+    /// (for example one sent while the machine was still waking up) leaves the shell in the old theme.
+    /// </summary>
+    void Rebroadcast();
 }
