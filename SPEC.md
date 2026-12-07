@@ -64,7 +64,7 @@ Serilog.Extensions.Hosting + Serilog.Sinks.File   (логування у фай�
 | **FR-11** | Іконка відображає **поточну** тему: сонце (☀) коли активна світла, місяць (🌙) коли темна. |
 | **FR-12** | **Лівий клік** по іконці — миттєвий toggle теми. Без затримки на подвійний клік. |
 | **FR-13** | Tooltip: `Dark-Light — {світла\|темна} тема` + другий рядок `Розклад: {темна о 20:00 \| вимкнено}`. |
-| **FR-14** | **Правий клік** — контекстне меню: <br>`☀ Світла тема` (radio) <br>`🌙 Темна тема` (radio) <br>`———` <br>`⏰ Розклад увімкнено` (checkbox) <br>`🪟 Показувати віджет` (checkbox) <br>`———` <br>`⚙ Налаштування…` <br>`ℹ Про програму` <br>`✖ Вихід` |
+| **FR-14** | **Правий клік** — контекстне меню: <br>`☀ Світла тема` (radio) <br>`🌙 Темна тема` (radio) <br>`———` <br>`⏰ Розклад увімкнено` (checkbox) <br>`🪟 Показувати віджет` (checkbox) <br>`———` <br>`⚙ Налаштування…` <br>`🔄 Перевірити оновлення` <br>`ℹ Про програму` <br>`✖ Вихід` |
 | **FR-15** | Іконка трею має два комплекти (для світлого і темного трею); вибір за значенням `SystemUsesLightTheme`. |
 
 ### 2.3 Розклад
@@ -154,6 +154,7 @@ Dark-Light/
 ├── DarkLight.sln
 ├── README.md
 ├── SPEC.md
+├── CHANGELOG.md                           # джерело приміток до релізу (CI)
 ├── PLAN.md
 ├── .gitignore
 ├── .editorconfig
@@ -177,6 +178,7 @@ Dark-Light/
 │       │   ├── ThemeMode.cs               # enum { Light, Dark }
 │       │   ├── AppSettings.cs             # POCO, див. §6
 │       │   ├── ScheduleSettings.cs
+│       │   ├── ReleaseInfo.cs             # реліз GitHub для вікна оновлення
 │       │   ├── WidgetSettings.cs
 │       │   └── ThemeChangedEventArgs.cs
 │       │
@@ -194,18 +196,26 @@ Dark-Light/
 │       │   ├── ScheduleCalculator.cs      # чиста статична логіка, покрита тестами
 │       │   ├── IAutostartService.cs
 │       │   ├── AutostartService.cs        # FR-43
-│       │   └── SingleInstanceGuard.cs     # FR-45
+│       │   ├── SingleInstanceGuard.cs     # FR-45
+│       │   ├── IUpdateService.cs
+│       │   ├── UpdateService.cs           # FR-60..FR-65, єдине місце з мережею
+│       │   ├── UpdateModels.cs            # UpdateOptions, UpdateCheckResult, UpdateError
+│       │   ├── ReleaseFeedParser.cs       # розбір відповіді GitHub Releases
+│       │   ├── ReleaseNotesParser.cs      # примітки релізу → блоки для UI
+│       │   └── ExeReplacer.cs             # підміна .exe через .old/.new
 │       │
 │       ├── ViewModels/
 │       │   ├── TrayViewModel.cs
 │       │   ├── WidgetViewModel.cs
-│       │   └── SettingsViewModel.cs
+│       │   ├── SettingsViewModel.cs
+│       │   └── UpdateViewModel.cs
 │       │
 │       ├── Views/
 │       │   ├── TrayIconView.xaml(.cs)     # H.NotifyIcon TaskbarIcon + ContextMenu
 │       │   ├── WidgetWindow.xaml(.cs)     # FR-30..FR-39
 │       │   ├── SettingsWindow.xaml(.cs)   # FR-50..FR-53
-│       │   └── AboutWindow.xaml(.cs)
+│       │   ├── AboutWindow.xaml(.cs)
+│       │   └── UpdateWindow.xaml(.cs)     # FR-60..FR-65
 │       │
 │       └── Themes/
 │           ├── Colors.xaml                # DynamicResource-словники Light/Dark
