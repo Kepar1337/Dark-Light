@@ -96,13 +96,6 @@ public partial class App : Application
     {
         _logger?.LogInformation("Dark-Light is shutting down (exit code: {ExitCode}).", e.ApplicationExitCode);
 
-        if (_guard is not null)
-        {
-            _guard.SecondInstanceStarted -= OnSecondInstanceStarted;
-            _guard.Dispose();
-            _guard = null;
-        }
-
         if (_host is not null)
         {
             _host.Services.GetRequiredService<ISettingsService>().SaveNow();
@@ -123,6 +116,15 @@ public partial class App : Application
             _host.StopAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
             _host.Dispose();
             _host = null;
+        }
+
+        // Released last: an updated instance waits on this mutex and must not start (settings, hotkey,
+        // tray icon) while this one is still tearing down. Still on the UI thread, which owns the mutex.
+        if (_guard is not null)
+        {
+            _guard.SecondInstanceStarted -= OnSecondInstanceStarted;
+            _guard.Dispose();
+            _guard = null;
         }
 
         Log.CloseAndFlush();
