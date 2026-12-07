@@ -27,15 +27,19 @@
 
         <TextBlock Style="{StaticResource HintTextStyle}"
                    Margin="0,14,0,0"
-                   Text="Не потребує прав адміністратора. Не звертається до мережі. Налаштування зберігаються в %APPDATA%\DarkLight." />
+                   Text="Не потребує прав адміністратора. Звертається до мережі лише коли ви натискаєте «Перевірити оновлення». Налаштування зберігаються в %APPDATA%\DarkLight." />
 
-        <Button Content="Закрити"
-                HorizontalAlignment="Right"
-                MinWidth="90"
-                Padding="12,5"
-                Margin="0,18,0,0"
-                IsDefault="True"
-                IsCancel="True"
-                Click="OnCloseClick" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="Перевірити оновлення"
+                    Padding="12,5"
+                    Margin="0,0,8,0"
+                    Click="OnCheckForUpdatesClick" />
+            <Button Content="Закрити"
+                    MinWidth="90"
+                    Padding="12,5"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Click="OnCloseClick" />
+        </StackPanel>
     </StackPanel>
 </Window>

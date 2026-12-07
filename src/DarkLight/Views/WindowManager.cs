@@ -9,6 +9,7 @@ internal sealed class WindowManager : IWindowManager
 
     private SettingsWindow? _settings;
     private AboutWindow? _about;
+    private UpdateWindow? _update;
 
     public WindowManager(IServiceProvider services) => _services = services;
 
@@ -16,10 +17,13 @@ internal sealed class WindowManager : IWindowManager
 
     public void ShowAbout() => Show(ref _about);
 
+    public void ShowUpdate() => Show(ref _update);
+
     public void CloseAll()
     {
         Close(ref _settings);
         Close(ref _about);
+        Close(ref _update);
     }
 
     private void Show<TWindow>(ref TWindow? field)
@@ -60,6 +64,10 @@ internal sealed class WindowManager : IWindowManager
         else if (ReferenceEquals(sender, _about))
         {
             _about = null;
+        }
+        else if (ReferenceEquals(sender, _update))
+        {
+            _update = null;
         }
     }
 

@@ -105,6 +105,9 @@ public sealed partial class TrayViewModel : ObservableObject, IDisposable
     private void OpenAbout() => _windowManager.ShowAbout();
 
     [RelayCommand]
+    private void CheckForUpdates() => _windowManager.ShowUpdate();
+
+    [RelayCommand]
     private void Exit() => ExitRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnThemeChanged(object? sender, ThemeChangedEventArgs e) => DispatchRefresh();

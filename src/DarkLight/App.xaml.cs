@@ -164,6 +164,8 @@ public partial class App : Application
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<SettingsWindow>();
         builder.Services.AddTransient<AboutWindow>();
+        builder.Services.AddTransient<UpdateViewModel>();
+        builder.Services.AddTransient<UpdateWindow>();
         builder.Services.AddSingleton<TrayViewModel>();
         builder.Services.AddSingleton<TrayIconView>();
         builder.Services.AddSingleton<WidgetViewModel>();
