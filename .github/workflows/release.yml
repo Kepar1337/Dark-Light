@@ -20,6 +20,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Extract release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $tag = '${{ github.event.inputs.tag || github.ref_name }}'
+          $version = $tag.TrimStart('v')
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $header = "^## \[$([regex]::Escape($version))\]"
+
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match $header) { $start = $i; break }
+          }
+          if ($start -lt 0) { Write-Error "CHANGELOG.md has no section for $version."; exit 1 }
+
+          $end = $lines.Count
+          for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '^## \[') { $end = $i; break }
+          }
+          if ($end - $start -lt 2) { Write-Error "CHANGELOG.md section for $version is empty."; exit 1 }
+
+          $notes = ($lines[($start + 1)..($end - 1)] -join "`n").Trim()
+          if (-not $notes) { Write-Error "CHANGELOG.md section for $version is empty."; exit 1 }
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8NoBOM
+
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v6
         with:
@@ -45,23 +69,33 @@ jobs:
           "sha256=$hash" >> $env:GITHUB_OUTPUT
         id: hash
 
+      - name: Compose release body
+        shell: pwsh
+        run: |
+          $notes = (Get-Content release-notes.md -Raw -Encoding utf8).Trim()
+          $hash = '${{ steps.hash.outputs.sha256 }}'
+          $install = @'
+          ## Встановлення
+
+          1. Завантажте `DarkLight.exe` нижче.
+          2. Потрібен [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) — без нього Windows покаже повідомлення при першому запуску.
+          3. Покладіть файл у будь-яку папку і запустіть. Інсталятор не потрібен.
+
+          Файл не підписаний сертифікатом, тому SmartScreen може попередити при першому запуску: **Докладніше → Виконати в будь-якому разі**.
+
+          Якщо у вас уже стоїть Dark-Light 1.0.2 або новіший, достатньо меню трею → «Перевірити оновлення».
+          '@
+          $body = "$notes`n`n<!-- notes-end -->`n`n$($install.Trim())`n`n``SHA256: $hash``"
+          Set-Content -Path release-body.md -Value $body -Encoding utf8NoBOM
+
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: Dark-Light ${{ github.event.inputs.tag || github.ref_name }}
           draft: false
-          generate_release_notes: true
+          generate_release_notes: false
+          body_path: release-body.md
           files: |
             publish/DarkLight.exe
             publish/DarkLight.exe.sha256
-          body: |
-            ## Встановлення
-
-            1. Завантажте `DarkLight.exe` нижче.
-            2. Потрібен [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) — без нього Windows покаже повідомлення при першому запуску.
-            3. Покладіть файл у будь-яку папку і запустіть. Інсталятор не потрібен.
-
-            Файл не підписаний сертифікатом, тому SmartScreen може попередити при першому запуску: **Докладніше → Виконати в будь-якому разі**.
-
-            `SHA256: ${{ steps.hash.outputs.sha256 }}`
